@@ -2,23 +2,87 @@
 /******/ 	"use strict";
 /******/ 	var __webpack_modules__ = ({
 
-/***/ "./src/assets/css/style.css":
+/***/ "./src/assets/css/style.css"
 /*!**********************************!*\
   !*** ./src/assets/css/style.css ***!
   \**********************************/
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
 
 __webpack_require__.r(__webpack_exports__);
 // extracted by mini-css-extract-plugin
 
 
-/***/ }),
+/***/ },
 
-/***/ "./src/assets/js/page-motion.mjs":
+/***/ "./src/assets/js/navigation.mjs"
+/*!**************************************!*\
+  !*** ./src/assets/js/navigation.mjs ***!
+  \**************************************/
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   mountNavigation: () => (/* binding */ mountNavigation)
+/* harmony export */ });
+/**
+ * @param {Document} doc
+ * @param {Window} win
+ */
+function mountNavigation(doc, win) {
+  const languageLinks = [...doc.querySelectorAll(".language-switch a")]
+    .filter((link) => link instanceof HTMLAnchorElement);
+  function syncLanguageLinks() {
+    for (const link of languageLinks) {
+      const target = new URL(link.href);
+      target.hash = win.location.hash;
+      link.href = target.href;
+    }
+  }
+  syncLanguageLinks();
+  win.addEventListener("hashchange", syncLanguageLinks);
+  const masthead = doc.querySelector(".masthead-inner");
+  const menuButton = doc.querySelector(".menu-toggle");
+  const navigation = doc.querySelector("#navigation");
+  if (masthead instanceof HTMLElement && menuButton instanceof HTMLButtonElement && navigation instanceof HTMLElement) {
+    mountMenu(masthead, menuButton, navigation, win);
+  }
+}
+/**
+ * @param {HTMLElement} masthead
+ * @param {HTMLButtonElement} menuButton
+ * @param {HTMLElement} navigation
+ * @param {Window} win
+ */
+function mountMenu(masthead, menuButton, navigation, win) {
+  const smallScreen = win.matchMedia("(max-width: 991px)");
+  function updateMenu(open = false) {
+    menuButton.hidden = !smallScreen.matches;
+    menuButton.setAttribute("aria-expanded", String(open && smallScreen.matches));
+    navigation.hidden = smallScreen.matches && !open;
+  }
+  masthead.dataset.enhanced = "";
+  updateMenu();
+  smallScreen.addEventListener("change", () => updateMenu());
+  menuButton.addEventListener("click", () => updateMenu(!!navigation.hidden));
+  navigation.addEventListener("click", (event) => {
+    if (event.target instanceof Element && event.target.closest("a")) updateMenu();
+  });
+  masthead.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && smallScreen.matches && !navigation.hidden) {
+      updateMenu();
+      menuButton.focus();
+    }
+  });
+}
+
+
+/***/ },
+
+/***/ "./src/assets/js/page-motion.mjs"
 /*!***************************************!*\
   !*** ./src/assets/js/page-motion.mjs ***!
   \***************************************/
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
@@ -28,6 +92,7 @@ __webpack_require__.r(__webpack_exports__);
 
 
 const easeOut = "cubic-bezier(0.23, 1, 0.32, 1)";
+/** @type {[string, number, number, number?, number?][]} */
 const revealGroups = [
   ["#estudio .about-pre-title", 0, 22],
   ["#estudio .studio-intro > p", 65, 16],
@@ -51,9 +116,13 @@ const revealGroups = [
   [".footer-bottom", 40, 10],
 ];
 
+/** @param {Document} doc
+ *  * @param {Window & typeof globalThis} win
+ *  * @param {MediaQueryList} preference
+ *  */
 function mountPageMotion(doc, win, preference) {
   const canvas = doc.querySelector("main");
-  const config = new Map();
+  const config = /** @type {Map<Element, [number, number, number, number, string, number]>} */ (new Map());
   for (const [selector, delay, distance, duration = 520, stagger] of revealGroups) {
     doc.querySelectorAll(selector).forEach((el, index) => {
       const offset = stagger === undefined ? (index % 2) * 55 : Math.min(index, 2) * stagger;
@@ -62,10 +131,15 @@ function mountPageMotion(doc, win, preference) {
   }
   const played = new WeakSet();
   const active = new Map();
+  /** @type {IntersectionObserver | undefined} */
   let observer;
   const tone = (0,_scroll_tone_mjs__WEBPACK_IMPORTED_MODULE_0__.mountScrollTone)(canvas, doc, win, preference);
   let heroDone = false;
 
+  /** @param {Element | null} el
+   *  * @param {number} delay
+   *  * @param {number} y
+   *  */
   function enter(el, delay, y, duration = 420, scale = 1, selector = "", index = 0) {
     if (!el?.animate || preference.matches || played.has(el)) return;
     played.add(el);
@@ -100,9 +174,9 @@ function mountPageMotion(doc, win, preference) {
     observer = new win.IntersectionObserver((entries) => {
       for (const { target, isIntersecting } of entries) {
         if (!isIntersecting) continue;
-        observer.unobserve(target);
+        observer?.unobserve(target);
         target.classList.remove("reveal-pending");
-        if (!target.contains(doc.activeElement)) enter(target, ...config.get(target));
+        const settings = config.get(target); if (settings && !target.contains(doc.activeElement)) enter(target, ...settings);
       }
     }, { rootMargin: "0px 0px -80px 0px" });
     for (const el of config.keys()) {
@@ -115,6 +189,7 @@ function mountPageMotion(doc, win, preference) {
   }
 
   doc.addEventListener("focusin", ({ target }) => {
+    if (!(target instanceof win.Node)) return;
     for (const [el, effect] of active) if (el.contains(target)) effect.cancel();
     for (const el of config.keys()) {
       if (!el.classList.contains("reveal-pending") || !el.contains(target)) continue;
@@ -127,12 +202,12 @@ function mountPageMotion(doc, win, preference) {
     const startReveals = () => { if (!revealsStarted) { revealsStarted = true; sync(); } };
     preference.addEventListener("change", () => { if (revealsStarted || preference.matches) sync(); });
     // On reload, wait for index.js to reset scroll unless the visitor interacts first.
-    const isReload = win.performance.getEntriesByType("navigation")?.[0]?.type === "reload";
+  const isReload = /** @type {PerformanceNavigationTiming | undefined} */ (win.performance.getEntriesByType("navigation")?.[0])?.type === "reload";
     if (isReload) win.addEventListener("pageshow", () => win.requestAnimationFrame(startReveals), { once: true });
     if (isReload) ["wheel", "touchstart", "pointerdown", "keydown"].forEach((type) => win.addEventListener(type, startReveals, { once: true, passive: true }));
     if (!isReload) startReveals();
 
-  return (animate) => {
+  return (/** @type {boolean} */ animate) => {
     if (heroDone) return;
     heroDone = true;
     if (!animate || preference.matches || (win.location.hash && win.location.hash !== "#inicio")) return;
@@ -144,21 +219,28 @@ function mountPageMotion(doc, win, preference) {
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ "./src/assets/js/reload-curtain.mjs":
+/***/ "./src/assets/js/reload-curtain.mjs"
 /*!******************************************!*\
   !*** ./src/assets/js/reload-curtain.mjs ***!
   \******************************************/
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   mountReloadCurtain: () => (/* binding */ mountReloadCurtain)
 /* harmony export */ });
+/**
+ * @param {Document} doc
+ * @param {Performance | null | undefined} performance
+ * @param {boolean} reducedMotion
+ * @param {(animate: boolean) => void} [onReady]
+ */
 function mountReloadCurtain(doc, performance, reducedMotion, onReady = () => {}) {
+  /** @type {HTMLElement | null} */
   const curtain = doc.querySelector(".page-curtain");
-  const isReload = performance?.getEntriesByType?.("navigation")?.[0]?.type === "reload";
+  const isReload = /** @type {PerformanceNavigationTiming | undefined} */ (performance?.getEntriesByType?.("navigation")?.[0])?.type === "reload";
   if (!curtain || reducedMotion || !isReload) {
     curtain?.remove();
     onReady(!reducedMotion);
@@ -166,6 +248,7 @@ function mountReloadCurtain(doc, performance, reducedMotion, onReady = () => {})
   }
 
   const inputs = ["focusin", "wheel", "touchmove"];
+  /** @param {boolean} animate */
   const finish = (animate) => {
     curtain.remove();
     curtain.removeEventListener("animationend", onAnimationEnd);
@@ -174,6 +257,7 @@ function mountReloadCurtain(doc, performance, reducedMotion, onReady = () => {})
     onReady(animate);
   };
   const interrupt = () => finish(false);
+  /** @param {AnimationEvent} event */
   const onAnimationEnd = (event) => {
     if (event.target === curtain && event.animationName === "page-curtain-exit") {
       finish(event.type === "animationend");
@@ -186,19 +270,20 @@ function mountReloadCurtain(doc, performance, reducedMotion, onReady = () => {})
 }
 
 
-/***/ }),
+/***/ },
 
-/***/ "./src/assets/js/scroll-tone.mjs":
+/***/ "./src/assets/js/scroll-tone.mjs"
 /*!***************************************!*\
   !*** ./src/assets/js/scroll-tone.mjs ***!
   \***************************************/
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
+(__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) {
 
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   mountScrollTone: () => (/* binding */ mountScrollTone)
 /* harmony export */ });
 const openingTone = [244, 243, 237];
+/** @type {[string, number[]][]} */
 const sectionTones = [
   ["home", openingTone],
   ["estudio", [19, 19, 19]],
@@ -209,14 +294,27 @@ const sectionTones = [
   ["contacto", [248, 247, 242]],
 ];
 const inkBoundary = Math.sqrt(1.05 * 0.05) - 0.05;
+/** @param {number} color */
 function linear(color) {
   return color <= 10 ? color / 3294.6 : ((color / 255 + .055) / 1.055) ** 2.4;
 }
 
-function mountScrollTone(canvas, doc, win, preference) {
-  const sections = sectionTones.map(([id, color]) => [doc.getElementById(id), color]).filter(([el]) => el);
+/** @param {HTMLElement | null} canvas
+ * @param {Document} doc
+  * @param {Window & typeof globalThis} win
+   * @param {MediaQueryList} preference
+    */
+    function mountScrollTone(canvas, doc, win, preference) {
+  /** @type {[HTMLElement, number[]][]} */
+  const sections = [];
+  for (const [id, color] of sectionTones) {
+  const el = doc.getElementById(id);
+  if (el) sections.push([el, color]);
+  }
   const transitions = sections.slice(1);
-  let frame = 0, lastColor = "", resize;
+  let frame = 0, lastColor = "";
+  /** @type {ResizeObserver | undefined} */
+  let resize;
 
   function update() {
     frame = 0;
@@ -275,7 +373,7 @@ function mountScrollTone(canvas, doc, win, preference) {
 }
 
 
-/***/ })
+/***/ }
 
 /******/ 	});
 /************************************************************************/
@@ -297,6 +395,12 @@ function mountScrollTone(canvas, doc, win, preference) {
 /******/ 		};
 /******/ 	
 /******/ 		// Execute the module function
+/******/ 		if (!(moduleId in __webpack_modules__)) {
+/******/ 			delete __webpack_module_cache__[moduleId];
+/******/ 			var e = new Error("Cannot find module '" + moduleId + "'");
+/******/ 			e.code = 'MODULE_NOT_FOUND';
+/******/ 			throw e;
+/******/ 		}
 /******/ 		__webpack_modules__[moduleId](module, module.exports, __webpack_require__);
 /******/ 	
 /******/ 		// Return the exports of the module
@@ -305,36 +409,25 @@ function mountScrollTone(canvas, doc, win, preference) {
 /******/ 	
 /************************************************************************/
 /******/ 	/* webpack/runtime/define property getters */
-/******/ 	(() => {
-/******/ 		// define getter functions for harmony exports
-/******/ 		__webpack_require__.d = (exports, definition) => {
-/******/ 			for(var key in definition) {
-/******/ 				if(__webpack_require__.o(definition, key) && !__webpack_require__.o(exports, key)) {
-/******/ 					Object.defineProperty(exports, key, { enumerable: true, get: definition[key] });
-/******/ 				}
+/******/ 	// define getter/value functions for harmony exports
+/******/ 	__webpack_require__.d = (exports, definition) => {
+/******/ 		for(var key in definition) {
+/******/ 			if(__webpack_require__.o(definition, key) && !__webpack_require__.o(exports, key)) {
+/******/ 				Object.defineProperty(exports, key, { enumerable: true, get: definition[key] });
 /******/ 			}
-/******/ 		};
-/******/ 	})();
+/******/ 		}
+/******/ 	};
 /******/ 	
 /******/ 	/* webpack/runtime/hasOwnProperty shorthand */
-/******/ 	(() => {
-/******/ 		__webpack_require__.o = (obj, prop) => (Object.prototype.hasOwnProperty.call(obj, prop))
-/******/ 	})();
+/******/ 	__webpack_require__.o = (obj, prop) => (Object.prototype.hasOwnProperty.call(obj, prop));
 /******/ 	
 /******/ 	/* webpack/runtime/make namespace object */
-/******/ 	(() => {
-/******/ 		// define __esModule on exports
-/******/ 		__webpack_require__.r = (exports) => {
-/******/ 			if(typeof Symbol !== 'undefined' && Symbol.toStringTag) {
-/******/ 				Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' });
-/******/ 			}
-/******/ 			Object.defineProperty(exports, '__esModule', { value: true });
-/******/ 		};
-/******/ 	})();
+/******/ 	// define __esModule on exports
+/******/ 	__webpack_require__.r = (exports) => (Object.defineProperties(exports, { [Symbol.toStringTag]: { value: 'Module' }, __esModule: { value: true } }));
 /******/ 	
 /************************************************************************/
-var __webpack_exports__ = {};
-// This entry need to be wrapped in an IIFE because it need to be isolated against other modules in the chunk.
+let __webpack_exports__ = {};
+// This entry needs to be wrapped in an IIFE because it needs to be isolated against other modules in the chunk.
 (() => {
 /*!********************************!*\
   !*** ./src/assets/js/index.js ***!
@@ -343,6 +436,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _css_style_css__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../css/style.css */ "./src/assets/css/style.css");
 /* harmony import */ var _reload_curtain_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./reload-curtain.mjs */ "./src/assets/js/reload-curtain.mjs");
 /* harmony import */ var _page_motion_mjs__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./page-motion.mjs */ "./src/assets/js/page-motion.mjs");
+/* harmony import */ var _navigation_mjs__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./navigation.mjs */ "./src/assets/js/navigation.mjs");
+
 
 
 
@@ -366,43 +461,7 @@ const playHero = (0,_page_motion_mjs__WEBPACK_IMPORTED_MODULE_2__.mountPageMotio
 
 const english = document.documentElement.lang === "en";
 
-// Keep the corresponding section when switching languages, including keyboard clicks.
-const languageLinks = [...document.querySelectorAll(".language-switch a")];
-function syncLanguageLinks() {
-  for (const link of languageLinks) {
-    const target = new URL(link.href);
-    target.hash = window.location.hash;
-    link.href = target.href;
-  }
-}
-syncLanguageLinks();
-window.addEventListener("hashchange", syncLanguageLinks);
-
-const masthead = document.querySelector(".masthead-inner");
-const menuButton = document.querySelector(".menu-toggle");
-const navigation = document.querySelector("#navigation");
-const smallScreen = window.matchMedia("(max-width: 991px)");
-
-function updateMenu(open = false) {
-  menuButton.hidden = !smallScreen.matches;
-  menuButton.setAttribute("aria-expanded", String(open && smallScreen.matches));
-  navigation.hidden = smallScreen.matches && !open;
-}
-
-masthead.dataset.enhanced = "";
-updateMenu();
-smallScreen.addEventListener("change", () => updateMenu());
-menuButton.addEventListener("click", () => updateMenu(navigation.hidden));
-navigation.addEventListener("click", (event) => {
-  if (event.target.closest("a")) updateMenu();
-});
-masthead.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && smallScreen.matches && !navigation.hidden) {
-    updateMenu();
-    menuButton.focus();
-  }
-});
-
+(0,_navigation_mjs__WEBPACK_IMPORTED_MODULE_3__.mountNavigation)(document, window);
 // Clear the masthead when the Contact title is about to reach it, or at the footer.
 const mainHeader = document.querySelector(".main-header");
 const contactTitle = document.querySelector("#contacto .section-title h2");
@@ -567,7 +626,9 @@ brief.addEventListener("submit", async (event) => {
     ? `Hi, Por Más Play. My name is ${name} and I’d like a quote for my project (${data.get("tipo")}).\n\n${idea}`
     : `Hola, Por Más Play. Soy ${name} y me gustaría cotizar un proyecto de ${data.get("tipo").toLowerCase()}.\n\n${idea}`;
   const message = email ? `${inquiry}\n\n${english ? "Email" : "Correo electrónico"}: ${email}` : inquiry;
-  briefResult.hidden = false;
+  const whatsappNumber = "50241281647";
+  if (whatsappNumber) { window.location.href = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`; return; }
+    briefResult.hidden = false;
   draftLabel.hidden = true;
   try {
     await navigator.clipboard.writeText(message);

@@ -12,7 +12,8 @@
     <title>Por Más Play — Fotografía y video</title>
     <link rel="alternate" hreflang="es" href="./index.html" />
     <link rel="alternate" hreflang="en" href="./en.html" />
-  <link href="style.css" rel="stylesheet"></head>
+  <link rel="stylesheet" href="style.css">
+  </head>
   <body id="inicio" class="bg-bodyBackground text-greyBg">
     <div class="page-curtain" aria-hidden="true">
       <div class="curtain-face">
@@ -64,10 +65,7 @@
           <h1 id="home-title">
             <span class="sr-only">Por Más Play</span>
             <span class="hero-wordmark" aria-hidden="true">
-              <img src="./assets/media/por-mas-play-logo.png"
-                   srcset="./assets/media/por-mas-play-logo.png 720w, ./assets/media/por-mas-play-logo-hi.png 1774w"
-                   sizes="(max-width: 600px) 149vw, (max-width: 1143px) 142vw, 1622px"
-                   width="1774" height="887" alt="">
+          <img src="./assets/media/por-mas-play-wordmark.png" width="1050" height="207" alt="">
             </span>
           </h1>
           <div class="hero-layout grid grid-cols-12 lg:gap-6">
@@ -340,21 +338,16 @@
           </header>
           <article class="workshops-grid" aria-labelledby="proximo-taller">
             <figure class="workshops-poster">
-              <img src="./assets/media/taller-muestra.jpg" width="480" height="600"
-                   loading="lazy" decoding="async" alt="Afiche de muestra de Por Más Play">
+              <img src="./assets/media/taller-muestra.jpg" width="480" height="600" loading="lazy" decoding="async" alt="Afiche de muestra de Por Más Play">
               <figcaption>Afiche de muestra</figcaption>
             </figure>
             <div class="workshops-copy">
               <!-- Actualizar este bloque y el afiche cuando se confirme la actividad. -->
               <p class="workshops-kicker">Próxima actividad</p>
-              <h3 id="proximo-taller">Por anunciar</h3>
+              <h3 id="proximo-taller">Próximamente</h3>
               <p class="workshops-description">
                 Los próximos talleres y actividades de Por Más Play se anunciarán aquí.
               </p>
-              <dl class="workshops-details">
-                <div><dt>Fecha y hora</dt><dd>Por confirmar</dd></div>
-                <div><dt>Lugar</dt><dd>Por confirmar</dd></div>
-              </dl>
               <a class="workshops-link" href="https://www.instagram.com/pmplay19/"
                  target="_blank" rel="noopener noreferrer">Ver novedades en Instagram <span aria-hidden="true">↗</span></a>
             </div>
@@ -387,8 +380,8 @@
                   hidden
                 >
                   <p id="brief-help" class="brief-help">
-                    Prepara tu consulta y cópiala a Instagram para enviarla por
-                    mensaje directo. <a class="brief-privacy" href="./privacidad.html">Política de privacidad</a>.
+                    Al continuar, se abrirá WhatsApp con tu consulta para revisarla y enviarla.
+                     <a class="brief-privacy" href="./privacidad.html">Política de privacidad</a>.
                   </p>
                   <div class="form-grid">
                     <label class="form-group"
@@ -431,7 +424,7 @@
                     ></textarea>
                   </label>
                   <button class="theme-btn submit" type="submit">
-                    Copiar consulta <span aria-hidden="true">↗</span>
+                    Continuar a WhatsApp <span aria-hidden="true">↗</span>
                   </button>
                   <div id="brief-result" hidden>
                     <p id="brief-status" role="status"></p>
@@ -500,5 +493,6 @@
         </div>
       </div>
     </dialog>
-  <script defer src="index.js"></script></body>
+  <script defer src="index.js"></script>
+  </body>
 </html>
