@@ -479,10 +479,19 @@ const projectDescription = document.querySelector("#project-description");
 const projectMedia = document.querySelector("#project-media");
 const closeDialog = document.querySelector(".close-dialog");
 let projectOpener;
+const galleryLabels = english ? { bodas: "Weddings", moda: "Fashion", video: "Video", marcas: "Brands" } : { bodas: "Bodas", moda: "Moda", video: "Video", marcas: "Marcas" };
+document.querySelectorAll(".portfolio-item").forEach((item) => {
+const category = item.dataset.category;
+const link = item.querySelector(".work-link");
+if (!link || !galleryLabels[category]) return;
+link.href = `./${english ? "gallery" : "galeria"}.html#${category}`;
+link.querySelector(".portfolio-category")?.remove();
+link.querySelector(".portfolio-caption h3").textContent = galleryLabels[category];
+});
 
 if (typeof projectDialog.showModal === "function") {
   document.querySelector(".work-grid").addEventListener("click", (event) => {
-    const link = event.target.closest(".work-link");
+    const link = event.target.closest(".work-link[data-modal]");
     if (
       !link ||
       event.metaKey ||
@@ -660,6 +669,38 @@ if (brandTrack) {
   }
   sizeTrack();
 }
+
+// Give each logo depth as it enters and leaves the strip.
+if (brandTrack) {
+  const depthMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let depthFrame = 0;
+  const updateDepth = () => {
+  depthFrame = 0;
+  const trackBox = brandTrack.getBoundingClientRect();
+  const active = brandTrack.classList.contains("is-loopable") && !depthMotion.matches;
+  const values = [...brandTrack.children].map((card) => {
+  const box = card.getBoundingClientRect();
+  const center = box.left + box.width / 2 - trackBox.left;
+  const edge = Math.max(1, box.width);
+  const t = active ? Math.max(0, Math.min(1, center / edge, (trackBox.width - center) / edge)) : 1;
+  return { image: card.querySelector("img"), t, side: center < trackBox.width / 2 ? -1 : 1 };
+  });
+  values.forEach(({ image, t, side }) => {
+  if (!image) return;
+  const eased = t * t * (3 - 2 * t);
+  image.style.setProperty("--brand-rotate", `${side * (1 - eased) * 58}deg`);
+  image.style.setProperty("--brand-scale", String(0.72 + 0.28 * eased));
+  image.style.setProperty("--brand-opacity", String(eased));
+  });
+};
+const scheduleDepth = () => { if (!depthFrame) depthFrame = requestAnimationFrame(updateDepth); };
+brandTrack.addEventListener("scroll", scheduleDepth, { passive: true });
+window.addEventListener("resize", scheduleDepth, { passive: true });
+depthMotion.addEventListener("change", scheduleDepth);
+new MutationObserver(scheduleDepth).observe(brandTrack, { childList: true });
+scheduleDepth();
+}
+
 
 })();
 
